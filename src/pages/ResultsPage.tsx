@@ -1,14 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TextField } from '@toss/tds-mobile';
-import {
-  CATEGORIES,
-  CATEGORY_EMOJI,
-  CATEGORY_ICON,
-  filterSubsidies,
-  type Category,
-} from '../data/subsidies';
+import { CATEGORIES, CATEGORY_EMOJI, CATEGORY_ICON, type Category } from '../data/subsidies';
 import { loadNational, loadSido, type GovItem } from '../data/gov24';
-import { CURATED_DUP_IDS, fromCurated, fromGov, govMatches, type ListItem } from '../data/items';
+import type { ListItem } from '../data/items';
+import { buildAllItems, closesThisYear, isYearEndSeason } from '../lib/returnSummary';
 import { FREE_BOOKMARK_LIMIT, useBookmarks } from '../hooks/useBookmarks';
 import { RewardUnlockDialog } from '../components/RewardUnlockDialog';
 import { EmojiIcon } from '../components/EmojiIcon';
@@ -70,6 +65,8 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
   const [query, setQuery] = useState('');
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [showNewOnly, setShowNewOnly] = useState(false);
+  // 12월: 올해 안에 마감하는 지원금만 보기
+  const [showYearEndOnly, setShowYearEndOnly] = useState(false);
   // 지난 방문까지 본 지원금. 첫 방문(빈 집합)이면 '새로 올라옴'을 표시하지 않는다.
   const [seenBefore] = useState(loadSeenKeys);
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
@@ -132,13 +129,11 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     };
   }, [sido]);
 
-  const allItems = useMemo(() => {
-    const curated = filterSubsidies(birthYear, gender, sido).map(fromCurated);
-    const gov = (govItems ?? [])
-      .filter((g) => !CURATED_DUP_IDS.has(g.i) && govMatches(g, { birthYear, gender, sgg }))
-      .map(fromGov);
-    return [...curated, ...gov];
-  }, [govItems, birthYear, gender, sido, sgg]);
+  const allItems = useMemo(
+    () => buildAllItems(params, govItems ?? []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [govItems, birthYear, gender, sido, sgg],
+  );
 
   // 정부24 목록이 다 온 뒤에 한 번: 지난 방문 이후 새로 올라온 지원금을 고르고, 이번에 본 목록을 저장한다.
   // 불러오기에 실패한 날은 비교하지 않는다(대표 지원금만 보여 전부 '새로 올라옴'처럼 보이는 것 방지).
@@ -167,7 +162,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
 
   useEffect(() => {
     setVisible(PAGE_SIZE);
-  }, [tab, query, sort, showBookmarkedOnly, showNewOnly, includeSpecial, typeFilter, showAppliedOnly]);
+  }, [tab, query, sort, showBookmarkedOnly, showNewOnly, includeSpecial, typeFilter, showAppliedOnly, showYearEndOnly]);
 
   const handleOpenDetail = (item: ListItem) => {
     // 전환지표: 지원금을 눌러 자세히 보는 것이 이 앱의 서비스 가치 완료 시점(신청 사이트 이동은 subsidy_apply_click)
@@ -180,7 +175,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     setDetailItem(null);
     setApplied(appliedKeys());
     viewedCount.current += 1;
-    // 앱을 잘 쓰고 있다는 신호(상세 5번 이상 + 신청 이동 경험)가 있는 사용자에게만 별점을 묻고,
+    // 도움이 됐다는 신호(상세 3번 이상 또는 신청 이동 경험)가 있으면 30일에 한 번 별점을 묻고,
     if (shouldAskReview()) {
       markAsked();
       // 우리 안내 시트 없이 토스 별점 화면을 바로 요청한다(토스가 안 띄울 때 버튼이 먹통처럼 보였다).
@@ -226,7 +221,8 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     tab === 'all' ? pool : tab === 'local' ? localItems : pool.filter((x) => x.category === tab);
   const typeFiltered = typeFilter ? tabItems.filter((x) => typeGroup(x.type) === typeFilter) : tabItems;
   const newFiltered = showNewOnly ? typeFiltered.filter((x) => newKeys.has(x.key)) : typeFiltered;
-  const appliedFiltered = showAppliedOnly ? newFiltered.filter((x) => applied.has(x.key)) : newFiltered;
+  const yearEndFiltered = showYearEndOnly ? newFiltered.filter((x) => closesThisYear(x)) : newFiltered;
+  const appliedFiltered = showAppliedOnly ? yearEndFiltered.filter((x) => applied.has(x.key)) : yearEndFiltered;
   const bookmarkFiltered = showBookmarkedOnly
     ? appliedFiltered.filter((x) => isBookmarked(x.key))
     : appliedFiltered;
@@ -248,6 +244,30 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
   const shown = sorted.slice(0, visible);
 
   const urgentCount = baseItems.filter((x) => x.isUrgent).length;
+  // 12월에만: 올해 12월 31일까지 마감하는 지원금(아직 신청 안 한 것 먼저, 마감 가까운 순)
+  const yearEndItems = useMemo(
+    () =>
+      isYearEndSeason()
+        ? baseItems
+            .filter((x) => closesThisYear(x))
+            // 기업·시설 사업이 마감순으로 앞에 오지 않도록 직접 정리한 것 → 조회수 많은 순으로 고른다.
+            .sort((a, b) => (b.kind === 'curated' ? 1 : 0) - (a.kind === 'curated' ? 1 : 0) || b.rank - a.rank)
+        : [],
+    [baseItems],
+  );
+  const yearEndLogged = useRef(false);
+  useEffect(() => {
+    if (yearEndLogged.current || govItems === null || yearEndItems.length === 0) return;
+    yearEndLogged.current = true;
+    logClick('year_end_view', { count: yearEndItems.length });
+  }, [govItems, yearEndItems.length]);
+  const openYearEnd = () => {
+    logClick('year_end_all_click', { count: yearEndItems.length });
+    setShowYearEndOnly(true);
+    setSort('deadline');
+    setTab('all');
+    scrollToList();
+  };
   const typeCounts = {
     cash: baseItems.filter((x) => typeGroup(x.type) === 'cash').length,
     loan: baseItems.filter((x) => typeGroup(x.type) === 'loan').length,
@@ -415,6 +435,63 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
         )}
       </div>
 
+      {/* 매주 월요일 새 지원금 알림 동의 (정부24 데이터는 매주 토요일 갱신) */}
+      {pushCard !== 'hidden' && (
+        <div style={s.infoCardWrap}>
+          {pushCard === 'ask' ? (
+            <button type="button" style={s.pushCard} onClick={() => handleAskPush('card')}>
+              <EmojiIcon codepoint="1F514" fallback="🔔" size={32} />
+              <span style={s.infoCardTexts}>
+                <span style={s.pushCardTitle}>{pushReward ? '새 지원금 알림 받고 3원 받기' : '새 지원금 알림 받기'}</span>
+                <span style={s.infoCardSub}>매주 월요일 12시, 새로 올라온 지원금을 알려드려요</span>
+              </span>
+              <span style={s.chevron}>›</span>
+            </button>
+          ) : (
+            <p style={s.pushDone}>
+              {pushCard === 'rewarded'
+                ? '✅ 토스포인트 3원을 드렸어요. 매주 월요일 12시에 알려드릴게요'
+                : '✅ 매주 월요일 12시에 새 지원금을 알려드릴게요'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* 12월: 올해 안에 마감하는 지원금 */}
+      {!loading && yearEndItems.length > 0 && (
+        <div style={s.summaryWrap}>
+          <div style={s.summaryCard}>
+            <p style={s.summaryTitle}>⏰ 12월 31일 전에 신청하세요</p>
+            <p style={s.yearEndSub}>올해 안에 마감하는 지원금 {yearEndItems.length}개가 있어요</p>
+            <div style={s.topList}>
+              {yearEndItems.slice(0, 3).map((x, i) => (
+                <button
+                  key={x.key}
+                  type="button"
+                  style={s.topRow}
+                  onClick={() => {
+                    logClick('year_end_item_click', { subsidy_id: x.key, rank: i + 1 });
+                    handleOpenDetail(x);
+                  }}
+                >
+                  <span style={s.yearEndDday}>{ddayLabel(x.daysLeft)}</span>
+                  <span style={s.topTexts}>
+                    <span style={s.topName}>{x.curated ? x.curated.title : x.headline}</span>
+                    <span style={s.topAmount}>{applied.has(x.key) ? '✅ 신청함' : x.curated ? x.headline : shortText(x.sub || x.label)}</span>
+                  </span>
+                  <span style={s.chevronSmall}>›</span>
+                </button>
+              ))}
+            </div>
+            {yearEndItems.length > 3 && (
+              <button type="button" style={s.yearEndAll} onClick={openYearEnd}>
+                올해 마감 {yearEndItems.length}개 모두 보기 ›
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 한눈에 보기: 지원 형태별 개수 + 금액이 큰 지원금 */}
       {!loading && baseItems.length > 0 && (
         <div style={s.summaryWrap}>
@@ -492,28 +569,6 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
         </div>
       )}
 
-      {/* 매주 월요일 새 지원금 알림 동의 (정부24 데이터는 매주 토요일 갱신) */}
-      {pushCard !== 'hidden' && (
-        <div style={s.infoCardWrap}>
-          {pushCard === 'ask' ? (
-            <button type="button" style={s.pushCard} onClick={() => handleAskPush('card')}>
-              <EmojiIcon codepoint="1F514" fallback="🔔" size={32} />
-              <span style={s.infoCardTexts}>
-                <span style={s.pushCardTitle}>{pushReward ? '새 지원금 알림 받고 3원 받기' : '새 지원금 알림 받기'}</span>
-                <span style={s.infoCardSub}>매주 월요일 12시, 새로 올라온 지원금을 알려드려요</span>
-              </span>
-              <span style={s.chevron}>›</span>
-            </button>
-          ) : (
-            <p style={s.pushDone}>
-              {pushCard === 'rewarded'
-                ? '✅ 토스포인트 3원을 드렸어요. 매주 월요일 12시에 알려드릴게요'
-                : '✅ 매주 월요일 12시에 새 지원금을 알려드릴게요'}
-            </p>
-          )}
-        </div>
-      )}
-
       {/* 배너 광고 */}
       <div ref={bannerRef} style={s.banner} />
 
@@ -551,6 +606,13 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
               label={`${typeFilter === 'cash' ? '💵 받는 돈' : typeFilter === 'loan' ? '🏦 빌리는 돈' : '🧾 아끼는 돈'} ✕`}
               active
               onClick={() => setTypeFilter(null)}
+            />
+          )}
+          {yearEndItems.length > 0 && (
+            <Pill
+              label={`⏰ 올해 마감 ${yearEndItems.length}`}
+              active={showYearEndOnly}
+              onClick={() => setShowYearEndOnly((v) => !v)}
             />
           )}
           {newCount > 0 && (
@@ -775,6 +837,12 @@ function EmptyState({ onBack }: { onBack: () => void }) {
 /** 요약 카드의 세 묶음: 받는 돈 / 빌리는 돈 / 아끼는 돈(감면·서비스) */
 function typeGroup(t: BenefitType): Exclude<TypeFilter, null> {
   return t === 'cash' ? 'cash' : t === 'loan' ? 'loan' : 'other';
+}
+
+/** 정부24 요약 문구는 길어서 한 줄 정도로 자른다. */
+function shortText(t: string, max = 28): string {
+  const one = t.replace(/\s+/g, ' ').trim();
+  return one.length > max ? `${one.slice(0, max)}…` : one;
 }
 
 const SORT_LABEL: Record<SortKey, string> = {
@@ -1207,6 +1275,34 @@ const s: Record<string, React.CSSProperties> = {
     border: '1px solid #E5E8EB',
     borderRadius: '16px',
     padding: '16px',
+  },
+  yearEndSub: {
+    margin: '-4px 0 4px',
+    fontSize: '15px',
+    color: '#6B7684',
+  },
+  yearEndDday: {
+    flexShrink: 0,
+    minWidth: '52px',
+    padding: '4px 8px',
+    borderRadius: '8px',
+    backgroundColor: '#FFEEEE',
+    color: '#E42939',
+    fontSize: '14px',
+    fontWeight: 700,
+    textAlign: 'center',
+  },
+  yearEndAll: {
+    width: '100%',
+    marginTop: '8px',
+    padding: '12px',
+    border: 'none',
+    borderRadius: '10px',
+    backgroundColor: '#F2F4F6',
+    color: '#333D4B',
+    fontSize: '15px',
+    fontWeight: 600,
+    cursor: 'pointer',
   },
   summaryTitle: {
     fontSize: '17px',

@@ -34,6 +34,14 @@ function readSavedParams(): SearchParams {
 export function App() {
   const [page, setPage] = useState<Page>('filter');
   const [params, setParams] = useState<SearchParams>(readSavedParams);
+  // 전에 지원금을 찾아본 적이 있는 사람(마지막 조건이 저장돼 있음)
+  const [returning] = useState(() => {
+    try {
+      return localStorage.getItem(PARAMS_KEY) != null;
+    } catch {
+      return false;
+    }
+  });
 
   // 혜택탭 미션 '알림 동의하기'로 들어오면 첫 화면 위에 알림 시트를 바로 띄운다.
   const [missionSheet, setMissionSheet] = useState(() => {
@@ -111,7 +119,7 @@ export function App() {
 
   return (
     <>
-      {page === 'filter' && <FilterPage initial={params} onSearch={handleSearch} />}
+      {page === 'filter' && <FilterPage initial={params} returning={returning} onSearch={handleSearch} />}
       {page === 'ad' && <AdNoticePage onDone={() => setPage('results')} />}
       {page === 'results' && (
         <ResultsPage params={params} onBack={() => setPage('filter')} />

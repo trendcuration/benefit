@@ -3,6 +3,9 @@ import { Button, SegmentedControl, Paragraph } from '@toss/tds-mobile';
 import { GENDERS, type Gender } from '../data/subsidies';
 import { loadMeta, type GovMeta } from '../data/gov24';
 import { SITUATIONS } from '../lib/situations';
+import { loadReturnSummary, type ReturnSummary } from '../lib/returnSummary';
+import { logClick } from '../lib/analytics';
+import { ddayLabel } from '../lib/deadline';
 
 export interface SearchParams {
   birthYear: number | null;
@@ -17,6 +20,8 @@ export interface SearchParams {
 
 interface FilterPageProps {
   initial: SearchParams;
+  /** 전에 지원금을 찾아본 적이 있으면 true — 지난 조건으로 바로 보는 카드를 맨 위에 보여준다. */
+  returning?: boolean;
   onSearch: (params: SearchParams) => void;
 }
 
@@ -31,7 +36,37 @@ const FALLBACK_SIDOS: GovMeta['sidos'] = [
   ['전남광주통합특별시', '전남광주'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주'],
 ].map(([name, short]) => ({ name, short, count: 0, sggs: [] }));
 
-export function FilterPage({ initial, onSearch }: FilterPageProps) {
+export function FilterPage({ initial, returning = false, onSearch }: FilterPageProps) {
+  const [ret, setRet] = useState<ReturnSummary | null>(null);
+  useEffect(() => {
+    if (!returning) return;
+    let alive = true;
+    loadReturnSummary(initial)
+      .then((r) => {
+        if (!alive) return;
+        setRet(r);
+        logClick('return_card_view', {
+          new_count: r.newCount,
+          bookmark_count: r.bookmarkCount,
+          has_deadline: !!r.nextDeadline,
+          year_end_count: r.yearEndCount,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // 첫 화면에 들어올 때 한 번만 계산한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lastCondition = [
+    initial.birthYear ? `${String(initial.birthYear).slice(2)}년생` : '전체 연령',
+    initial.sgg ? `${initial.sido ?? ''} ${initial.sgg}`.trim() : (initial.sido ?? '전국'),
+    initial.gender === '전체' ? null : initial.gender,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const [birthYear, setBirthYear] = useState<number | null>(initial.birthYear);
   const [gender, setGender] = useState<Gender>(initial.gender);
   const [sido, setSido] = useState<string | null>(initial.sido);
@@ -72,6 +107,39 @@ export function FilterPage({ initial, onSearch }: FilterPageProps) {
           {'태어난 해와 사는 곳을 고르면\n우리 동네 지원금까지 찾아드려요'}
         </Paragraph>
       </header>
+
+      {returning && (
+        <div style={s.returnWrap}>
+          <div style={s.returnCard}>
+            <p style={s.returnTitle}>다시 오셨네요 👋</p>
+            <p style={s.returnCond}>지난번 조건 · {lastCondition}</p>
+            {ret && (ret.newCount > 0 || ret.nextDeadline || ret.yearEndCount > 0) && (
+              <ul style={s.returnList}>
+                {ret.newCount > 0 && <li style={s.returnItem}>🆕 지난번 이후 새로 올라온 지원금 <b>{ret.newCount}개</b></li>}
+                {ret.nextDeadline && (
+                  <li style={s.returnItem}>
+                    💙 찜한 {ret.nextDeadline.title} 마감 <b style={s.returnRed}>{ddayLabel(ret.nextDeadline.daysLeft)}</b>
+                  </li>
+                )}
+                {ret.yearEndCount > 0 && <li style={s.returnItem}>⏰ 12월 31일 전에 마감하는 지원금 <b>{ret.yearEndCount}개</b></li>}
+              </ul>
+            )}
+            <Button
+              display="block"
+              size="large"
+              color="primary"
+              variant="fill"
+              onClick={() => {
+                logClick('return_card_click', { new_count: ret?.newCount ?? -1 });
+                onSearch(initial);
+              }}
+            >
+              📺 광고 보고 바로 보기
+            </Button>
+            <p style={s.returnHint}>조건을 바꾸려면 아래에서 다시 골라 주세요</p>
+          </div>
+        </div>
+      )}
 
       <div style={s.body}>
         {/* 출생연도 */}
@@ -277,6 +345,52 @@ const s: Record<string, React.CSSProperties> = {
     flexWrap: 'wrap',
     gap: '8px',
     marginBottom: '14px',
+  },
+  returnWrap: {
+    padding: '0 16px 12px',
+  },
+  returnCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '20px',
+    padding: '20px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  returnTitle: {
+    margin: 0,
+    fontSize: '20px',
+    fontWeight: 700,
+    color: '#191F28',
+  },
+  returnCond: {
+    margin: 0,
+    fontSize: '16px',
+    color: '#4E5968',
+  },
+  returnList: {
+    margin: '2px 0 4px',
+    padding: '12px 14px',
+    listStyle: 'none',
+    backgroundColor: '#F9FAFB',
+    borderRadius: '12px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  returnItem: {
+    fontSize: '16px',
+    lineHeight: 1.45,
+    color: '#333D4B',
+  },
+  returnRed: {
+    color: '#E42939',
+  },
+  returnHint: {
+    margin: 0,
+    textAlign: 'center',
+    fontSize: '14px',
+    color: '#8B95A1',
   },
   sectionTitle: {
     letterSpacing: '-0.3px',
