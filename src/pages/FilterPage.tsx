@@ -124,6 +124,7 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
                 {ret.yearEndCount > 0 && <li style={s.returnItem}>⏰ 12월 31일 전에 마감하는 지원금 <b>{ret.yearEndCount}개</b></li>}
               </ul>
             )}
+            <p style={s.returnAdNotice}>{'📺 아래 버튼을 누르면 결과를 보기 전 잠깐 광고가 나와요'}</p>
             <Button
               display="block"
               size="large"
@@ -134,7 +135,7 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
                 onSearch(initial);
               }}
             >
-              📺 광고 보고 바로 보기
+              광고 보고 지난 조건으로 보기
             </Button>
             <p style={s.returnHint}>조건을 바꾸려면 아래에서 다시 골라 주세요</p>
           </div>
@@ -277,7 +278,7 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
             onSearch({ birthYear, gender, sido, sidoName: sidoInfo?.name ?? null, sgg, situations })
           }
         >
-          지원금 찾기
+          광고 보고 지원금 찾기
         </Button>
         <Paragraph typography="t5" color="#8B95A1" style={s.footerNote}>
           {'정부24 공공서비스 정보 기준 · 매주 새로 반영'}
@@ -385,6 +386,16 @@ const s: Record<string, React.CSSProperties> = {
   },
   returnRed: {
     color: '#E42939',
+  },
+  returnAdNotice: {
+    margin: '0 0 8px',
+    padding: '8px 10px',
+    borderRadius: '10px',
+    backgroundColor: '#F2F4F6',
+    textAlign: 'center',
+    fontSize: '14px',
+    color: '#4E5968',
+    fontWeight: 600,
   },
   returnHint: {
     margin: 0,
