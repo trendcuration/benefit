@@ -240,19 +240,25 @@ const s: Record<string, React.CSSProperties> = {
     borderBottom: '2px solid',
     cursor: 'text',
   },
+  // 숨긴 글자(amountMirror)가 너비를 정하고 입력칸은 그 위에 겹친다. 입력칸이 그리드 칸 크기를 정하게 두면
+  // 웹뷰가 input 기본 너비를 잡아 숫자와 '만원' 사이가 벌어진다.
   amountGrid: {
-    display: 'inline-grid',
+    position: 'relative',
+    display: 'inline-block',
     minWidth: '28px',
     maxWidth: '100%',
   },
   amountMirror: {
-    gridArea: '1 / 1',
+    display: 'block',
     visibility: 'hidden',
     whiteSpace: 'pre',
   },
   amountInput: {
-    gridArea: '1 / 1',
+    position: 'absolute',
+    left: 0,
+    top: 0,
     width: '100%',
+    height: '100%',
     minWidth: 0,
     padding: 0,
     border: 'none',

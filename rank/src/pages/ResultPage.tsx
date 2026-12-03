@@ -24,6 +24,7 @@ import { logClick, logImpression } from '../lib/analytics';
 import { markReviewAsked, recordJudge, reviewAlreadyAsked, todayString } from '../lib/history';
 import { loadAgeGroup, loadRegion, saveAgeGroup, saveRegion } from '../lib/prefs';
 import { AptGoalCard } from '../components/AptGoalCard';
+import { WhatIfCard } from '../components/WhatIfCard';
 import { requestTossReview } from '../lib/review';
 import { card, chip, color, font, footer } from '../lib/ui';
 import type { JudgeParams } from '../App';
@@ -309,6 +310,9 @@ export function ResultPage({ params, onBack }: ResultPageProps) {
               ))}
           </div>
         </div>
+
+        {/* 이렇게 되면? (세후 실수령 · 연봉/자산이 늘면 순위) */}
+        <WhatIfCard metric={metric} value={value} pAll={pAll} />
 
         {/* 숫자로 보면 */}
         <div style={card}>
