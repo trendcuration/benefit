@@ -72,13 +72,17 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
   const [sido, setSido] = useState<string | null>(initial.sido);
   const [sgg, setSgg] = useState<string | null>(initial.sgg);
   const [sidos, setSidos] = useState<GovMeta['sidos']>(FALLBACK_SIDOS);
+  const [total, setTotal] = useState<number | null>(null);
   const [situations, setSituations] = useState<string[]>(initial.situations ?? []);
   const toggleSituation = (id: string) =>
     setSituations((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   useEffect(() => {
     loadMeta()
-      .then((meta) => setSidos(meta.sidos))
+      .then((meta) => {
+        setSidos(meta.sidos);
+        setTotal(meta.total);
+      })
       .catch(() => {});
   }, []);
 
@@ -106,6 +110,11 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
         <Paragraph typography="t4" color="#6B7684" style={s.subtitle}>
           {'태어난 해와 사는 곳을 고르면\n우리 동네 지원금까지 찾아드려요'}
         </Paragraph>
+        <div style={s.proofRow}>
+          {total != null && total > 0 && <span style={s.proofChip}>📋 정부·지자체 지원금 {total.toLocaleString()}개</span>}
+          <span style={s.proofChip}>⏱ 고르기 30초</span>
+          <span style={s.proofChip}>🙆 모두 선택 안 해도 돼요</span>
+        </div>
       </header>
 
       {returning && (
@@ -322,6 +331,21 @@ const s: Record<string, React.CSSProperties> = {
   },
   title: {
     letterSpacing: '-0.5px',
+  },
+  proofRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: '6px',
+    marginTop: '6px',
+  },
+  proofChip: {
+    padding: '6px 10px',
+    borderRadius: '999px',
+    backgroundColor: '#F2F4F6',
+    color: '#4E5968',
+    fontSize: '14px',
+    fontWeight: 600,
   },
   subtitle: {
     textAlign: 'center',

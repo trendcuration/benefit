@@ -20,7 +20,7 @@ interface DetailPageProps {
   bookmarked: boolean;
   unlocking: boolean;
   onToggleBookmark: () => void;
-  onShare: () => void;
+  onShare: (from: 'detail' | 'detail_icon') => void;
   onClose: () => void;
 }
 
@@ -150,6 +150,17 @@ export function DetailPage({
             : `정부24 공공서비스 정보${gov?.updated ? `(${gov.updated} 수정)` : ''}를 정리했어요.\n정확한 자격·금액은 신청 전 공식 안내에서 꼭 확인해 주세요.`}
         </p>
 
+        <button type="button" style={s.shareCard} onClick={() => onShare('detail')}>
+          <span style={s.shareEmoji} aria-hidden>
+            👨‍👩‍👧
+          </span>
+          <span style={s.shareTexts}>
+            <span style={s.shareTitle}>가족에게 이 지원금 알려주기</span>
+            <span style={s.shareSub}>부모님·자녀도 받을 수 있는지 확인해 보게 보내 보세요</span>
+          </span>
+          <span style={s.shareChevron}>›</span>
+        </button>
+
         <div style={s.backWrap}>
           <Button display="full" size="large" color="dark" variant="weak" onClick={onClose}>
             목록으로 돌아가기
@@ -168,7 +179,7 @@ export function DetailPage({
         >
           {unlocking ? '⏳' : bookmarked ? '💙' : '🤍'}
         </button>
-        <button type="button" aria-label="공유하기" style={s.iconBtn} onClick={onShare}>
+        <button type="button" aria-label="공유하기" style={s.iconBtn} onClick={() => onShare('detail_icon')}>
           🔗
         </button>
         <div style={s.applyWrap}>
@@ -792,4 +803,23 @@ const s: Record<string, React.CSSProperties> = {
   applyWrap: {
     flex: 1,
   },
+  shareCard: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    width: 'calc(100% - 40px)',
+    margin: '16px 20px 0',
+    padding: '16px',
+    border: 'none',
+    borderRadius: '16px',
+    background: '#F2F8FF',
+    textAlign: 'left',
+    cursor: 'pointer',
+    WebkitTapHighlightColor: 'transparent',
+  },
+  shareEmoji: { fontSize: '28px', flexShrink: 0 },
+  shareTexts: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 },
+  shareTitle: { fontSize: '17px', fontWeight: 700, color: '#1B64DA' },
+  shareSub: { fontSize: '14px', color: '#4E5968', lineHeight: 1.5 },
+  shareChevron: { fontSize: '20px', color: '#8B95A1', flexShrink: 0 },
 };

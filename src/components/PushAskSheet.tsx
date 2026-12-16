@@ -6,7 +6,7 @@ import { pushBackHandler } from '../lib/backStack';
 
 interface PushAskSheetProps {
   /** 무엇 때문에 떴는지(조회수/체류시간) — 로그로만 쓴다. */
-  trigger: 'views' | 'dwell' | 'mission';
+  trigger: 'views' | 'dwell' | 'bookmark' | 'mission';
   /** 알림을 켜면 3원을 주는지 — 버튼·문구에 붙인다. */
   reward?: boolean;
   onAgree: () => void;

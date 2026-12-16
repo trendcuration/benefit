@@ -15,6 +15,7 @@ import {
   pushSupported,
   requestWeeklyPush,
 } from './lib/push';
+import { cameFromShare } from './lib/share';
 
 type Page = 'filter' | 'ad' | 'results';
 
@@ -72,6 +73,8 @@ export function App() {
   // 필터 화면에 있는 동안 전면광고를 미리 로드해 둔다.
   useEffect(() => {
     preloadInterstitial();
+    if (cameFromShare()) logClick('share_enter', { returning });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 화면 전환을 useState로만 관리해 브라우저 히스토리 엔트리가 없다 — 시스템

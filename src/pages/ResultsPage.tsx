@@ -4,12 +4,14 @@ import { CATEGORIES, CATEGORY_EMOJI, CATEGORY_ICON, type Category } from '../dat
 import { loadNational, loadSido, type GovItem } from '../data/gov24';
 import type { ListItem } from '../data/items';
 import { buildAllItems, closesThisYear, isYearEndSeason } from '../lib/returnSummary';
+import { shareApp, type ShareFrom } from '../lib/share';
+import { CURATED_GOV24_IDS } from '../data/subsidyDetails';
 import { FREE_BOOKMARK_LIMIT, useBookmarks } from '../hooks/useBookmarks';
 import { RewardUnlockDialog } from '../components/RewardUnlockDialog';
 import { EmojiIcon } from '../components/EmojiIcon';
 import { markAsked, recordDetailView, shouldAskReview } from '../lib/reviewPrompt';
 import { requestTossReview } from '../lib/review';
-import { DetailPage, govPageUrl } from './DetailPage';
+import { DetailPage } from './DetailPage';
 import type { SearchParams } from './FilterPage';
 import { logClick } from '../lib/analytics';
 import { attachTossBanner } from '../lib/banner';
@@ -102,8 +104,8 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     });
   };
   // 팝업은 조건(상세 2개 또는 30초)이 되면 '대기'로 두고, 다른 화면·시트가 다 닫혔을 때 띄운다.
-  const [pushDue, setPushDue] = useState<'views' | 'dwell' | null>(null);
-  const [pushPopup, setPushPopup] = useState<'views' | 'dwell' | null>(null);
+  const [pushDue, setPushDue] = useState<'views' | 'dwell' | 'bookmark' | null>(null);
+  const [pushPopup, setPushPopup] = useState<'views' | 'dwell' | 'bookmark' | null>(null);
   const pushPopupDone = useRef(!canShowPushPopup());
   useEffect(() => {
     if (pushPopupDone.current) return;
@@ -261,6 +263,28 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     yearEndLogged.current = true;
     logClick('year_end_view', { count: yearEndItems.length });
   }, [govItems, yearEndItems.length]);
+  // 12월 마감 카드가 없을 때(1월부터): 정부24 조회수가 가장 많은 지원금 3개.
+  // 직접 정리한 지원금은 겹치는 정부24 항목의 조회수로 비교한다(조회수 상위가 대부분 직접 정리 항목이다).
+  const popularItems = useMemo(() => {
+    if (yearEndItems.length > 0 || !govItems) return [];
+    const views = new Map(govItems.map((g) => [g.i, g.v]));
+    const viewsOf = (x: ListItem) =>
+      x.curated
+        ? Math.max(0, ...(CURATED_GOV24_IDS[x.curated.id] ?? []).map((id) => views.get(id) ?? 0))
+        : x.rank;
+    return baseItems
+      .map((x) => ({ x, v: viewsOf(x) }))
+      .filter((t) => t.v > 0)
+      .sort((a, b) => b.v - a.v)
+      .slice(0, 3)
+      .map((t) => t.x);
+  }, [baseItems, yearEndItems.length, govItems]);
+  const popularLogged = useRef(false);
+  useEffect(() => {
+    if (popularLogged.current || govItems === null || popularItems.length === 0) return;
+    popularLogged.current = true;
+    logClick('popular_view', { count: popularItems.length });
+  }, [govItems, popularItems.length]);
   const openYearEnd = () => {
     logClick('year_end_all_click', { count: yearEndItems.length });
     setShowYearEndOnly(true);
@@ -310,6 +334,8 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
 
   const handleToggleBookmark = (id: string) => {
     if (isBookmarked(id) || !isLimitReached) {
+      // 처음 찜한 순간은 앱을 다시 쓸 마음이 생긴 때라 알림을 권한다(일주일에 한 번·모두 3번까지).
+      if (!isBookmarked(id) && !pushPopupDone.current) setPushDue((d) => d ?? 'bookmark');
       toggleBookmark(id);
       return;
     }
@@ -317,14 +343,21 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     setConfirmUnlockId(id);
   };
 
-  const handleShare = (item: ListItem) => {
-    const url = item.curated?.url ?? (item.gov ? govPageUrl(item.gov.i) : '');
+  // 상세에서 공유: 받는 사람이 이 앱으로 들어오도록 토스 공유 링크를 보낸다(정부24 주소만 보내던 것 대체).
+  const handleShare = (item: ListItem, from: ShareFrom = 'detail') => {
     const title = item.curated?.title ?? item.headline;
-    const line = item.curated ? item.headline : (item.gov?.a ?? item.gov?.s ?? '');
-    import('@apps-in-toss/web-framework')
-      .then(({ share }) => share({ message: `[${title}]\n${line}\n${url}` }))
-      .catch(() => {});
+    const line = item.curated ? item.headline : (item.gov?.a ?? '');
+    void shareApp(from, [
+      `[${title}]`,
+      line,
+      '받을 수 있는지, 다른 지원금은 뭐가 있는지 나이·동네만 고르면 찾아줘요 👇',
+    ]);
   };
+  const shareResults = () =>
+    void shareApp('results', [
+      `정부·우리 동네 지원금 ${baseItems.length}개를 찾았어요.`,
+      '부모님·가족도 태어난 해와 사는 곳만 고르면 받을 수 있는 지원금을 찾아줘요 👇',
+    ]);
 
   // 사용자가 안내에서 "광고 보고 무제한 북마크"를 선택한 경우: 리워드 광고 시청 후 무제한 해제 + 해당 항목 북마크
   const startBookmarkUnlock = (id: string) => {
@@ -389,7 +422,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
           bookmarked={isBookmarked(detailItem.key)}
           unlocking={unlockingId === detailItem.key}
           onToggleBookmark={() => handleToggleBookmark(detailItem.key)}
-          onShare={() => handleShare(detailItem)}
+          onShare={(from) => handleShare(detailItem, from)}
           onClose={closeDetail}
         />
       )}
@@ -492,6 +525,38 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
         </div>
       )}
 
+      {/* 12월이 아닐 때: 많이 찾는 지원금 */}
+      {!loading && popularItems.length > 0 && (
+        <div style={s.summaryWrap}>
+          <div style={s.summaryCard}>
+            <p style={s.summaryTitle}>🔥 사람들이 많이 찾는 지원금</p>
+            <p style={s.yearEndSub}>정부24 조회수가 가장 많은 지원금이에요</p>
+            <div style={s.topList}>
+              {popularItems.map((x, i) => (
+                <button
+                  key={x.key}
+                  type="button"
+                  style={s.topRow}
+                  onClick={() => {
+                    logClick('popular_item_click', { subsidy_id: x.key, rank: i + 1 });
+                    handleOpenDetail(x);
+                  }}
+                >
+                  <span style={s.topRank}>{i + 1}</span>
+                  <span style={s.topTexts}>
+                    <span style={s.topName}>{x.curated ? x.curated.title : x.label}</span>
+                    <span style={s.topAmount}>
+                      {applied.has(x.key) ? '✅ 신청함' : x.curated ? x.headline : shortText(x.headline)}
+                    </span>
+                  </span>
+                  <span style={s.chevronSmall}>›</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 한눈에 보기: 지원 형태별 개수 + 금액이 큰 지원금 */}
       {!loading && baseItems.length > 0 && (
         <div style={s.summaryWrap}>
@@ -563,6 +628,22 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
                   ? `${nextDeadline.curated ? nextDeadline.curated.title : nextDeadline.headline} 마감 ${ddayLabel(nextDeadline.daysLeft)}`
                   : '신청 준비 체크리스트로 하나씩 챙겨 보세요'}
               </span>
+            </span>
+            <span style={s.chevron}>›</span>
+          </button>
+        </div>
+      )}
+
+      {/* 가족에게 공유 (공유 링크 유입은 자연 유입으로 집계된다) */}
+      {!loading && baseItems.length > 0 && (
+        <div style={s.infoCardWrap}>
+          <button type="button" style={s.myCard} onClick={shareResults}>
+            <span style={{ fontSize: '30px', flexShrink: 0 }} aria-hidden>
+              👨‍👩‍👧
+            </span>
+            <span style={s.infoCardTexts}>
+              <span style={s.pushCardTitle}>부모님·가족 지원금도 찾아드리기</span>
+              <span style={s.infoCardSub}>이 앱을 보내면 태어난 해와 사는 곳만 골라 바로 찾을 수 있어요</span>
             </span>
             <span style={s.chevron}>›</span>
           </button>
