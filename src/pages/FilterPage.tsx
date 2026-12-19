@@ -249,15 +249,11 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
           <p style={s.formHint}>고르지 않아도 돼요 · 구까지 고르면 우리 동네 지원금도 보여요</p>
         </section>
 
-        {/* 지금 내 상황 */}
-        <section style={s.section}>
-          <div style={s.sectionHeader}>
-            <Paragraph typography="t3" fontWeight="bold" style={s.sectionTitle}>
-              지금 내 상황
-            </Paragraph>
-            <span style={s.optionalBadge}>여러 개 골라도 돼요</span>
-          </div>
-          <p style={s.sectionHint}>해당하는 걸 고르면 그 상황에만 주는 지원금까지 찾아드려요. 없으면 넘어가세요.</p>
+        {/* 지금 내 상황 (작은 3열 칩) */}
+        <section style={s.sectionTight}>
+          <p style={s.sitTitle}>
+            지금 내 상황 <span style={s.sitHint}>골라도 되고 넘어가도 돼요 · 여러 개 가능</span>
+          </p>
           <div style={s.chipGrid}>
             {SITUATIONS.map((x) => {
               const on = situations.includes(x.id);
@@ -269,7 +265,7 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
                   style={on ? { ...s.chip, ...s.chipOn } : s.chip}
                   onClick={() => toggleSituation(x.id)}
                 >
-                  <span aria-hidden>{x.emoji}</span> {x.label}
+                  {x.label}
                 </button>
               );
             })}
@@ -513,16 +509,27 @@ const s: Record<string, React.CSSProperties> = {
     color: '#6B7684',
   },
   chipGrid: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: '5px',
   },
+  sectionTight: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '16px',
+    padding: '12px 12px',
+  },
+  sitTitle: { margin: '0 2px 8px', fontSize: '15px', fontWeight: 700, color: '#191F28' },
+  sitHint: { marginLeft: '6px', fontSize: '12px', fontWeight: 500, color: '#8B95A1' },
   chip: {
-    padding: '11px 14px',
-    borderRadius: '12px',
+    padding: '4px 2px',
+    borderRadius: '8px',
     border: '1px solid #E5E8EB',
     backgroundColor: '#FFFFFF',
-    fontSize: '16px',
+    fontSize: '13px',
+    letterSpacing: '-0.3px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontWeight: 600,
     color: '#4E5968',
     cursor: 'pointer',

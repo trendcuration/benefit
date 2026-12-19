@@ -11,20 +11,20 @@ export interface Situation {
 }
 
 export const SITUATIONS: Situation[] = [
-  { id: 'pregnancy', label: '임신·출산 준비', emoji: '🤰', tags: ['예비부모·난임', '임산부', '출산·입양'] },
+  { id: 'pregnancy', label: '임신·출산', emoji: '🤰', tags: ['예비부모·난임', '임산부', '출산·입양'] },
   { id: 'student-parent', label: '학생 자녀', emoji: '🎒', tags: ['초등학생', '중학생', '고등학생'] },
   { id: 'multi-child', label: '다자녀', emoji: '👨‍👩‍👧‍👦', tags: ['다자녀'] },
   { id: 'single-parent', label: '한부모·조손', emoji: '🧑‍🧒', tags: ['한부모·조손'] },
   { id: 'single', label: '1인 가구', emoji: '🏠', tags: ['1인가구'] },
   { id: 'no-house', label: '무주택', emoji: '🔑', tags: ['무주택'] },
-  { id: 'moved', label: '최근 이사(전입)', emoji: '📦', tags: ['신규전입'] },
+  { id: 'moved', label: '최근 이사', emoji: '📦', tags: ['신규전입'] },
   { id: 'college', label: '대학생', emoji: '🎓', tags: ['대학생'] },
   { id: 'small-biz', label: '소상공인', emoji: '🏪', tags: ['소상공인'] },
   { id: 'farm', label: '농·어업인', emoji: '🌾', tags: ['농업인', '어업인', '축산업인', '임업인'] },
-  { id: 'disabled', label: '장애인 가구', emoji: '♿', tags: ['장애인'] },
-  { id: 'patient', label: '질환·치료 중', emoji: '🏥', tags: ['질환자'] },
+  { id: 'disabled', label: '장애인', emoji: '♿', tags: ['장애인'] },
+  { id: 'patient', label: '치료 중', emoji: '🏥', tags: ['질환자'] },
   { id: 'veteran', label: '보훈대상', emoji: '🎖️', tags: ['보훈대상자'] },
-  { id: 'multicultural', label: '다문화·북한이탈', emoji: '🌏', tags: ['다문화가족', '북한이탈주민'] },
+  { id: 'multicultural', label: '다문화·탈북', emoji: '🌏', tags: ['다문화가족', '북한이탈주민'] },
 ];
 
 /** 고른 상황들에 해당하는 대상 태그 */
