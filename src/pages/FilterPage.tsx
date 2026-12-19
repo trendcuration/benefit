@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, SegmentedControl, Paragraph } from '@toss/tds-mobile';
+import { Button, Paragraph } from '@toss/tds-mobile';
 import { GENDERS, type Gender } from '../data/subsidies';
 import { loadMeta, type GovMeta } from '../data/gov24';
 import { SITUATIONS } from '../lib/situations';
@@ -237,13 +237,20 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
           <div style={s.row}>
             <span style={s.rowLabel}>성별</span>
             <div style={s.segWrap}>
-              <SegmentedControl value={gender} onChange={(v) => setGender(v as Gender)} size="small">
-            {GENDERS.map((g) => (
-              <SegmentedControl.Item key={g} value={g}>
-                {g}
-              </SegmentedControl.Item>
-            ))}
-          </SegmentedControl>
+              <div role="radiogroup" aria-label="성별" style={s.genderGroup}>
+                {GENDERS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === g}
+                    style={gender === g ? { ...s.genderBtn, ...s.genderBtnOn } : s.genderBtn}
+                    onClick={() => setGender(g)}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <p style={s.formHint}>고르지 않아도 돼요 · 구까지 고르면 우리 동네 지원금도 보여요</p>
@@ -402,6 +409,32 @@ const s: Record<string, React.CSSProperties> = {
     color: '#191F28',
   },
   segWrap: { flex: 1, minWidth: 0 },
+  genderGroup: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '4px',
+    padding: '4px',
+    borderRadius: '12px',
+    backgroundColor: '#F2F4F6',
+  },
+  genderBtn: {
+    height: '40px',
+    border: 'none',
+    borderRadius: '9px',
+    backgroundColor: 'transparent',
+    fontSize: '16px',
+    fontWeight: 600,
+    color: '#6B7684',
+    whiteSpace: 'nowrap',
+    cursor: 'pointer',
+    WebkitTapHighlightColor: 'transparent',
+  },
+  genderBtnOn: {
+    backgroundColor: '#FFFFFF',
+    color: '#191F28',
+    fontWeight: 700,
+    boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+  },
   formHint: { margin: '4px 0 0', fontSize: '13px', color: '#8B95A1', wordBreak: 'keep-all' },
   sectionHeader: {
     display: 'flex',
@@ -510,7 +543,7 @@ const s: Record<string, React.CSSProperties> = {
   },
   chipGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))',
     gap: '5px',
   },
   sectionTight: {
