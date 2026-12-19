@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, SegmentedControl, Paragraph } from '@toss/tds-mobile';
 import { GENDERS, type Gender } from '../data/subsidies';
 import { loadMeta, type GovMeta } from '../data/gov24';
@@ -6,7 +6,7 @@ import { SITUATIONS } from '../lib/situations';
 import { loadReturnSummary, type ReturnSummary } from '../lib/returnSummary';
 import { logClick } from '../lib/analytics';
 import { ddayLabel } from '../lib/deadline';
-import { NewYearCard } from '../components/NewYearCard';
+import { isNewYearSeason } from '../data/newYear2027';
 
 export interface SearchParams {
   birthYear: number | null;
@@ -24,6 +24,10 @@ interface FilterPageProps {
   /** 전에 지원금을 찾아본 적이 있으면 true — 지난 조건으로 바로 보는 카드를 맨 위에 보여준다. */
   returning?: boolean;
   onSearch: (params: SearchParams) => void;
+  /** '1월 1일부터 달라지는 지원금 먼저 보기'(광고 뒤 새해 화면) */
+  onOpenNewYear?: () => void;
+  /** 새해 화면에서 돌아왔을 때 정보 입력 칸으로 바로 스크롤 */
+  focusForm?: boolean;
 }
 
 const THIS_YEAR = new Date().getFullYear();
@@ -37,7 +41,13 @@ const FALLBACK_SIDOS: GovMeta['sidos'] = [
   ['전남광주통합특별시', '전남광주'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주'],
 ].map(([name, short]) => ({ name, short, count: 0, sggs: [] }));
 
-export function FilterPage({ initial, returning = false, onSearch }: FilterPageProps) {
+export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear, focusForm = false }: FilterPageProps) {
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusForm) formRef.current?.scrollIntoView({ block: 'start' });
+  }, [focusForm]);
+  const showNewYear = !!onOpenNewYear && isNewYearSeason();
+  const newYearBefore = new Date() < new Date('2027-01-01T00:00:00+09:00');
   const [ret, setRet] = useState<ReturnSummary | null>(null);
   useEffect(() => {
     if (!returning) return;
@@ -102,19 +112,23 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
 
   return (
     <div style={s.container}>
-      {/* 헤더 */}
+      {/* 헤더 (한 줄 제목 + 한 줄 설명 + 작은 칩) */}
       <header style={s.header}>
-        <div style={s.iconWrap}>💰</div>
-        <Paragraph as="h1" typography="t1" fontWeight="bold" style={s.title}>
-          나의 지원금 찾기
-        </Paragraph>
-        <Paragraph typography="t4" color="#6B7684" style={s.subtitle}>
-          {'태어난 해와 사는 곳을 고르면\n우리 동네 지원금까지 찾아드려요'}
-        </Paragraph>
+        <div style={s.headRow}>
+          <div style={s.iconWrap} aria-hidden>💰</div>
+          <div style={s.headTexts}>
+            <Paragraph as="h1" typography="t3" fontWeight="bold" style={s.title}>
+              나의 지원금 찾기
+            </Paragraph>
+            <Paragraph typography="t6" color="#6B7684" style={s.subtitle}>
+              나이·동네만 고르면 우리 동네 지원금까지
+            </Paragraph>
+          </div>
+        </div>
         <div style={s.proofRow}>
-          {total != null && total > 0 && <span style={s.proofChip}>📋 정부·지자체 지원금 {total.toLocaleString()}개</span>}
-          <span style={s.proofChip}>⏱ 고르기 30초</span>
-          <span style={s.proofChip}>🙆 모두 선택 안 해도 돼요</span>
+          {total != null && total > 0 && <span style={s.proofChip}>📋 지원금 {total.toLocaleString()}개</span>}
+          <span style={s.proofChip}>⏱ 30초</span>
+          <span style={s.proofChip}>🙆 선택 안 해도 돼요</span>
         </div>
       </header>
 
@@ -152,9 +166,21 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
         </div>
       )}
 
-      {/* 2027년 달라지는 것 (광고 없이 읽는 정보, 2027-03-01까지) */}
-      <NewYearCard />
+      {/* 새해: 달라지는 지원금 먼저 보기(누르면 광고 안내 → 광고 → 새해 화면). 2027-03-01까지 */}
+      {showNewYear && (
+        <div style={s.nyWrap}>
+          <button type="button" style={s.nyBtn} onClick={onOpenNewYear}>
+            <span style={s.nyEmoji} aria-hidden>🎍</span>
+            <span style={s.nyTexts}>
+              <span style={s.nyTitle}>{newYearBefore ? '1월 1일부터 달라지는 지원금 먼저 보기' : '2027년 달라진 지원금 보기'}</span>
+              <span style={s.nySub}>📺 누르면 잠깐 광고가 나온 뒤 보여드려요</span>
+            </span>
+            <span style={s.nyChevron} aria-hidden>›</span>
+          </button>
+        </div>
+      )}
 
+      <div ref={formRef} style={s.formAnchor} />
       <div style={s.body}>
         {/* 출생연도 */}
         <section style={s.section}>
@@ -317,45 +343,66 @@ const s: Record<string, React.CSSProperties> = {
   header: {
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '40px 24px 24px',
+    gap: '10px',
+    padding: '16px 20px 14px',
     backgroundColor: '#FFFFFF',
   },
+  headRow: { display: 'flex', alignItems: 'center', gap: '12px' },
+  headTexts: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 },
   iconWrap: {
-    width: '64px',
-    height: '64px',
+    width: '44px',
+    height: '44px',
+    flexShrink: 0,
     backgroundColor: '#EBF3FE',
-    borderRadius: '20px',
+    borderRadius: '14px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '30px',
-    marginBottom: '4px',
+    fontSize: '24px',
   },
   title: {
+    margin: 0,
     letterSpacing: '-0.5px',
   },
   proofRow: {
     display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    flexWrap: 'nowrap',
     gap: '6px',
-    marginTop: '6px',
+    overflow: 'hidden',
   },
   proofChip: {
-    padding: '6px 10px',
+    flexShrink: 0,
+    padding: '4px 9px',
     borderRadius: '999px',
     backgroundColor: '#F2F4F6',
     color: '#4E5968',
-    fontSize: '14px',
+    fontSize: '13px',
     fontWeight: 600,
+    whiteSpace: 'nowrap',
   },
   subtitle: {
-    textAlign: 'center',
-    lineHeight: 1.7,
-    whiteSpace: 'pre-line',
+    margin: 0,
+    wordBreak: 'keep-all',
   },
+  nyWrap: { padding: '12px 16px 0' },
+  nyBtn: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '14px 16px',
+    border: 'none',
+    borderRadius: '16px',
+    backgroundColor: '#FFFFFF',
+    textAlign: 'left',
+    cursor: 'pointer',
+  },
+  nyEmoji: { fontSize: '26px', lineHeight: 1, flexShrink: 0 },
+  nyTexts: { display: 'flex', flexDirection: 'column', gap: '3px', flex: 1, minWidth: 0 },
+  nyTitle: { fontSize: '17px', fontWeight: 700, color: '#191F28', wordBreak: 'keep-all' },
+  nySub: { fontSize: '13px', color: '#8B95A1' },
+  nyChevron: { fontSize: '22px', color: '#B0B8C1', flexShrink: 0 },
+  formAnchor: { height: '0', scrollMarginTop: '8px' },
   body: {
     flex: 1,
     display: 'flex',
@@ -376,7 +423,7 @@ const s: Record<string, React.CSSProperties> = {
     marginBottom: '14px',
   },
   returnWrap: {
-    padding: '0 16px 12px',
+    padding: '12px 16px 0',
   },
   returnCard: {
     backgroundColor: '#FFFFFF',

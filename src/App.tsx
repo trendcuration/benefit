@@ -3,6 +3,7 @@ import { graniteEvent, Screen } from '@apps-in-toss/web-framework';
 import { AdNoticePage } from './pages/AdNoticePage';
 import { FilterPage, type SearchParams } from './pages/FilterPage';
 import { ResultsPage } from './pages/ResultsPage';
+import { NewYearPage } from './pages/NewYearPage';
 import { preloadInterstitial, shouldShowInterstitial } from './lib/ads';
 import { popBackHandler } from './lib/backStack';
 import { logClick } from './lib/analytics';
@@ -17,7 +18,7 @@ import {
 } from './lib/push';
 import { cameFromShare } from './lib/share';
 
-type Page = 'filter' | 'ad' | 'results';
+type Page = 'filter' | 'ad' | 'results' | 'newyear-ad' | 'newyear';
 
 const PARAMS_KEY = 'benefit:search-params';
 const EMPTY_PARAMS: SearchParams = { birthYear: null, gender: '전체', sido: null, sidoName: null, sgg: null, situations: [] };
@@ -90,7 +91,7 @@ export function App() {
       onEvent: () => {
         // 상세 화면처럼 위에 덧씌운 화면이 열려 있으면 그것부터 닫는다.
         if (popBackHandler()) return;
-        if (pageRef.current === 'results' || pageRef.current === 'ad') {
+        if (pageRef.current !== 'filter') {
           setPage('filter');
         } else {
           Screen.close();
@@ -120,9 +121,31 @@ export function App() {
     setPage(shouldShowInterstitial() ? 'ad' : 'results');
   };
 
+  // 첫 화면 '1월 1일부터 달라지는 지원금 먼저 보기' → 광고 안내 → 광고 → 새해 화면
+  const handleOpenNewYear = () => {
+    logClick('newyear_open_click', { returning });
+    setPage(shouldShowInterstitial() ? 'newyear-ad' : 'newyear');
+  };
+  // 새해 화면에서 '내 조건으로 받을 지원금 찾기' → 첫 화면의 정보 입력으로(맨 위가 입력 칸)
+  const [focusForm, setFocusForm] = useState(false);
+  const handleFindMine = () => {
+    setFocusForm(true);
+    setPage('filter');
+  };
+
   return (
     <>
-      {page === 'filter' && <FilterPage initial={params} returning={returning} onSearch={handleSearch} />}
+      {page === 'filter' && (
+        <FilterPage
+          initial={params}
+          returning={returning}
+          onSearch={handleSearch}
+          onOpenNewYear={handleOpenNewYear}
+          focusForm={focusForm}
+        />
+      )}
+      {page === 'newyear-ad' && <AdNoticePage what="달라지는 지원금" onDone={() => setPage('newyear')} />}
+      {page === 'newyear' && <NewYearPage onFindMine={handleFindMine} />}
       {page === 'ad' && <AdNoticePage onDone={() => setPage('results')} />}
       {page === 'results' && (
         <ResultsPage params={params} onBack={() => setPage('filter')} />

@@ -4,6 +4,8 @@ import { showInterstitialAndWait } from '../lib/ads';
 
 interface AdNoticePageProps {
   onDone: () => void;
+  /** 무엇을 보기 전 광고인지(기본: 지원금 결과) */
+  what?: string;
 }
 
 /** 안내 문구를 읽을 최소 시간(ms). 안내를 본 뒤에 광고가 나오도록 보장한다. */
@@ -13,7 +15,7 @@ const NOTICE_MIN_MS = 1200;
  * 결과 화면으로 넘어가기 전 잠깐 보여주는 광고 안내 화면.
  * "곧 광고가 나와요"를 먼저 보여준 뒤 광고를 노출하고, 광고가 끝나면(성공/실패 모두) 결과로 넘어간다.
  */
-export function AdNoticePage({ onDone }: AdNoticePageProps) {
+export function AdNoticePage({ onDone, what = '지원금 결과' }: AdNoticePageProps) {
   const calledRef = useRef(false);
 
   useEffect(() => {
@@ -29,10 +31,10 @@ export function AdNoticePage({ onDone }: AdNoticePageProps) {
       <div style={s.spinner} aria-hidden />
       <span style={s.adBadge}>광고</span>
       <Paragraph typography="t3" fontWeight="bold" style={s.title}>
-        지원금 결과를 보기 전, 잠깐 광고가 나와요
+        {`${what}${/[가-힣]$/.test(what) && (what.charCodeAt(what.length - 1) - 0xac00) % 28 ? '을' : '를'} 보기 전, 잠깐 광고가 나와요`}
       </Paragraph>
       <Paragraph typography="t5" color="#6B7684" style={s.subtitle}>
-        광고가 끝나면 바로 결과를 보여드릴게요
+        광고가 끝나면 바로 보여드릴게요
       </Paragraph>
     </div>
   );
