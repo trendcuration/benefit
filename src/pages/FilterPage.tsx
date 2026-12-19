@@ -99,7 +99,6 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
 
   const sidoInfo = sidos.find((x) => x.short === sido) ?? null;
   const sggs = sidoInfo?.sggs ?? [];
-  const age = birthYear ? THIS_YEAR - birthYear : null;
 
   const summary = [
     birthYear ? `${String(birthYear).slice(2)}년생` : '전체 연령',
@@ -182,88 +181,72 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
 
       <div ref={formRef} style={s.formAnchor} />
       <div style={s.body}>
-        {/* 출생연도 */}
+        {/* 기본 정보: 한 줄씩 (이름 | 선택칸) */}
         <section style={s.section}>
-          <div style={s.sectionHeader}>
-            <Paragraph typography="t3" fontWeight="bold" style={s.sectionTitle}>
-              태어난 해
-            </Paragraph>
-            {age != null && <span style={s.optionalBadge}>올해 만 {age - 1}~{age}세</span>}
-          </div>
-          <select
-            aria-label="태어난 해"
-            style={s.select}
-            value={birthYear ?? ''}
-            onChange={(e) => setBirthYear(e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">선택 안 함 (전체 연령)</option>
-            {BIRTH_YEARS.map((y) => (
-              <option key={y} value={y}>
-                {y}년생
-              </option>
-            ))}
-          </select>
-        </section>
-
-        {/* 사는 곳 */}
-        <section style={s.section}>
-          <div style={s.sectionHeader}>
-            <Paragraph typography="t3" fontWeight="bold" style={s.sectionTitle}>
-              사는 곳
-            </Paragraph>
-            <span style={s.optionalBadge}>구까지 고르면 우리 동네 지원금도 보여요</span>
-          </div>
-          <div style={s.selectRow}>
+          <div style={s.row}>
+            <span style={s.rowLabel}>태어난 해</span>
             <select
-              aria-label="시·도"
+              aria-label="태어난 해"
               style={s.select}
-              value={sido ?? ''}
-              onChange={(e) => {
-                setSido(e.target.value || null);
-                setSgg(null);
-              }}
+              value={birthYear ?? ''}
+              onChange={(e) => setBirthYear(e.target.value ? Number(e.target.value) : null)}
             >
-              <option value="">시·도 (선택 안 함)</option>
-              {sidos.map((x) => (
-                <option key={x.short} value={x.short}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="시·군·구"
-              style={s.select}
-              value={sgg ?? ''}
-              disabled={!sido || sggs.length === 0}
-              onChange={(e) => setSgg(e.target.value || null)}
-            >
-              <option value="">{sido && sggs.length === 0 ? '구 구분 없음' : '시·군·구'}</option>
-              {sggs.map((name) => (
-                <option key={name} value={name}>
-                  {name}
+              <option value="">전체 연령</option>
+              {BIRTH_YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {y}년생
                 </option>
               ))}
             </select>
           </div>
-        </section>
-
-        {/* 성별 */}
-        <section style={s.section}>
-          <div style={s.sectionHeader}>
-            <Paragraph typography="t3" fontWeight="bold" style={s.sectionTitle}>
-              성별
-            </Paragraph>
-            <Paragraph typography="t4" color="#8B95A1">
-              미선택 시 전체 조회
-            </Paragraph>
+          <div style={s.row}>
+            <span style={s.rowLabel}>사는 곳</span>
+            <div style={s.selectRow}>
+              <select
+                aria-label="시·도"
+                style={s.select}
+                value={sido ?? ''}
+                onChange={(e) => {
+                  setSido(e.target.value || null);
+                  setSgg(null);
+                }}
+              >
+                <option value="">시·도</option>
+                {sidos.map((x) => (
+                  <option key={x.short} value={x.short}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="시·군·구"
+                style={s.select}
+                value={sgg ?? ''}
+                disabled={!sido || sggs.length === 0}
+                onChange={(e) => setSgg(e.target.value || null)}
+              >
+                <option value="">{sido && sggs.length === 0 ? '구 없음' : '시·군·구'}</option>
+                {sggs.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <SegmentedControl value={gender} onChange={(v) => setGender(v as Gender)} size="large">
+          <div style={s.row}>
+            <span style={s.rowLabel}>성별</span>
+            <div style={s.segWrap}>
+              <SegmentedControl value={gender} onChange={(v) => setGender(v as Gender)} size="small">
             {GENDERS.map((g) => (
               <SegmentedControl.Item key={g} value={g}>
-                {GENDER_LABEL[g]}
+                {g}
               </SegmentedControl.Item>
             ))}
           </SegmentedControl>
+            </div>
+          </div>
+          <p style={s.formHint}>고르지 않아도 돼요 · 구까지 고르면 우리 동네 지원금도 보여요</p>
         </section>
 
         {/* 지금 내 상황 */}
@@ -326,12 +309,6 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
     </div>
   );
 }
-
-const GENDER_LABEL: Record<Gender, string> = {
-  전체: '👥 전체',
-  남성: '👨 남성',
-  여성: '👩 여성',
-};
 
 const s: Record<string, React.CSSProperties> = {
   container: {
@@ -415,6 +392,21 @@ const s: Record<string, React.CSSProperties> = {
     borderRadius: '16px',
     padding: '20px',
   },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    marginBottom: '10px',
+  },
+  rowLabel: {
+    flexShrink: 0,
+    width: '68px',
+    fontSize: '16px',
+    fontWeight: 700,
+    color: '#191F28',
+  },
+  segWrap: { flex: 1, minWidth: 0 },
+  formHint: { margin: '4px 0 0', fontSize: '13px', color: '#8B95A1', wordBreak: 'keep-all' },
   sectionHeader: {
     display: 'flex',
     alignItems: 'center',
@@ -490,14 +482,16 @@ const s: Record<string, React.CSSProperties> = {
     borderRadius: '6px',
   },
   selectRow: {
+    flex: 1,
+    minWidth: 0,
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
     gap: '8px',
   },
   select: {
     width: '100%',
-    height: '52px',
-    padding: '0 36px 0 14px',
+    height: '48px',
+    padding: '0 30px 0 12px',
     fontSize: '16px',
     fontWeight: 600,
     color: '#191F28',
