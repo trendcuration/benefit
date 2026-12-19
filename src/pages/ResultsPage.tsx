@@ -29,6 +29,7 @@ import { PushAskSheet } from '../components/PushAskSheet';
 import { tagsOf } from '../lib/situations';
 import { appliedKeys } from '../lib/applyProgress';
 import { ddayLabel } from '../lib/deadline';
+import { monthOpenItems } from '../lib/monthOpen';
 import { parseAmount, totalAmount, type BenefitType } from '../lib/benefitType';
 
 const BANNER_AD_ID = 'ait.v2.live.d197bbbda78c417c';
@@ -285,6 +286,21 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
     popularLogged.current = true;
     logClick('popular_view', { count: popularItems.length });
   }, [govItems, popularItems.length]);
+  // 이번 달 신청 받는 지원금(정부24 신청기간 문구 기준). 12월에는 1월 것을 미리 보여준다.
+  const monthTarget = useMemo(() => {
+    const now = new Date();
+    return isYearEndSeason(now) ? new Date(now.getFullYear() + 1, 0, 15) : now;
+  }, []);
+  const monthLabel = `${monthTarget.getMonth() + 1}월`;
+  const monthPreview = isYearEndSeason();
+  const monthItems = useMemo(() => (govItems ? monthOpenItems(baseItems, monthTarget) : []), [baseItems, govItems, monthTarget]);
+  const monthLogged = useRef(false);
+  useEffect(() => {
+    if (monthLogged.current || govItems === null) return;
+    monthLogged.current = true;
+    logClick('month_open_view', { month: monthTarget.getMonth() + 1, count: monthItems.length });
+  }, [govItems, monthItems.length, monthTarget]);
+  const [monthAll, setMonthAll] = useState(false);
   const openYearEnd = () => {
     logClick('year_end_all_click', { count: yearEndItems.length });
     setShowYearEndOnly(true);
@@ -478,7 +494,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
                 <span style={s.pushCardTitle}>{pushReward ? '새 지원금 알림 받고 3원 받기' : '새 지원금 알림 받기'}</span>
                 <span style={s.infoCardSub}>매주 월요일 12시, 새로 올라온 지원금을 알려드려요</span>
               </span>
-              <span style={s.chevron}>›</span>
+              <span style={s.pushCardBtn}>받기</span>
             </button>
           ) : (
             <p style={s.pushDone}>
@@ -519,6 +535,48 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
             {yearEndItems.length > 3 && (
               <button type="button" style={s.yearEndAll} onClick={openYearEnd}>
                 올해 마감 {yearEndItems.length}개 모두 보기 ›
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 이번 달(12월에는 1월) 신청 받는 지원금 */}
+      {!loading && monthItems.length >= 2 && (
+        <div style={s.summaryWrap}>
+          <div style={s.summaryCard}>
+            <p style={s.summaryTitle}>{`📅 ${monthLabel}에 신청 받는 지원금${monthPreview ? ' 미리 보기' : ''}`}</p>
+            <p style={s.yearEndSub}>{`정부24 신청기간에 ${monthLabel}로 적힌 지원금 ${monthItems.length}개예요. 정확한 날짜는 상세에서 확인하세요`}</p>
+            <div style={s.topList}>
+              {(monthAll ? monthItems.slice(0, 10) : monthItems.slice(0, 3)).map((x, i) => (
+                <button
+                  key={x.key}
+                  type="button"
+                  style={s.topRow}
+                  onClick={() => {
+                    logClick('month_open_item_click', { subsidy_id: x.key, rank: i + 1, month: monthTarget.getMonth() + 1 });
+                    handleOpenDetail(x);
+                  }}
+                >
+                  <span style={s.monthChip}>{monthLabel}</span>
+                  <span style={s.topTexts}>
+                    <span style={s.topName}>{x.curated ? x.curated.title : x.headline}</span>
+                    <span style={s.topAmount}>{applied.has(x.key) ? '✅ 신청함' : shortText(x.deadline)}</span>
+                  </span>
+                  <span style={s.chevronSmall}>›</span>
+                </button>
+              ))}
+            </div>
+            {monthItems.length > 3 && (
+              <button
+                type="button"
+                style={s.yearEndAll}
+                onClick={() => {
+                  if (!monthAll) logClick('month_open_all_click', { count: monthItems.length });
+                  setMonthAll(!monthAll);
+                }}
+              >
+                {monthAll ? '접기' : `${Math.min(monthItems.length, 10)}개까지 펼쳐 보기 ›`}
               </button>
             )}
           </div>
@@ -1020,17 +1078,37 @@ const s: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: '14px',
-    padding: '16px 18px',
-    border: '1px solid #D6E4FB',
+    padding: '18px 18px',
+    border: '2px solid #3182F6',
     borderRadius: '16px',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#EEF5FF',
     textAlign: 'left',
     cursor: 'pointer',
   },
   pushCardTitle: {
-    fontSize: '17px',
+    fontSize: '18px',
     fontWeight: 700,
     color: '#191F28',
+  },
+  pushCardBtn: {
+    flexShrink: 0,
+    padding: '8px 14px',
+    borderRadius: '10px',
+    backgroundColor: '#3182F6',
+    color: '#FFFFFF',
+    fontSize: '15px',
+    fontWeight: 700,
+  },
+  monthChip: {
+    flexShrink: 0,
+    minWidth: '40px',
+    textAlign: 'center',
+    padding: '4px 6px',
+    borderRadius: '8px',
+    backgroundColor: '#E8F3FF',
+    color: '#1B64DA',
+    fontSize: '14px',
+    fontWeight: 700,
   },
   pushDone: {
     padding: '14px 4px 2px',

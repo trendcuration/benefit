@@ -6,6 +6,7 @@ import { SITUATIONS } from '../lib/situations';
 import { loadReturnSummary, type ReturnSummary } from '../lib/returnSummary';
 import { logClick } from '../lib/analytics';
 import { ddayLabel } from '../lib/deadline';
+import { NewYearCard } from '../components/NewYearCard';
 
 export interface SearchParams {
   birthYear: number | null;
@@ -150,6 +151,9 @@ export function FilterPage({ initial, returning = false, onSearch }: FilterPageP
           </div>
         </div>
       )}
+
+      {/* 2027년 달라지는 것 (광고 없이 읽는 정보, 2027-03-01까지) */}
+      <NewYearCard />
 
       <div style={s.body}>
         {/* 출생연도 */}
