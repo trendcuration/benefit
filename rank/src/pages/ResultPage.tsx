@@ -26,6 +26,7 @@ import { loadAgeGroup, loadRegion, saveAgeGroup, saveRegion } from '../lib/prefs
 import { AptGoalCard } from '../components/AptGoalCard';
 import { WhatIfCard } from '../components/WhatIfCard';
 import { requestTossReview } from '../lib/review';
+import { PushCard } from '../components/PushCard';
 import { card, chip, color, font, footer } from '../lib/ui';
 import type { JudgeParams } from '../App';
 import type { InputMode } from './InputPage';
@@ -239,6 +240,9 @@ export function ResultPage({ params, onBack }: ResultPageProps) {
             친구에게 결과 보내기
           </button>
         )}
+
+        {/* 매주 일요일 소득 순위 알림 동의(재방문) */}
+        <PushCard from="result" />
 
         {/* 다시 방문: 지난번 판정과 비교 (같은 지표, 다른 날짜일 때만) */}
         {prevJudge && (
