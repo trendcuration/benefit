@@ -12,6 +12,10 @@ import { openExternal } from '../lib/links';
 import { recordApplyClick } from '../lib/reviewPrompt';
 import { ddayLabel } from '../lib/deadline';
 import { ApplyChecklist } from '../components/ApplyChecklist';
+import { EitcEntry } from '../eitc/EitcEntry';
+
+/** 근로장려금(14)·자녀장려금(15)에는 예상 금액 계산기를 보여준다 */
+const EITC_IDS = [14, 15];
 
 const DETAIL_BANNER_AD_ID = 'ait.v2.live.ee27252f33184337';
 
@@ -128,6 +132,7 @@ export function DetailPage({
 
         <div style={s.divider} />
 
+        {item.curated && EITC_IDS.includes(item.curated.id) && <EitcEntry from="detail" />}
         {item.curated && (
           <CuratedBody item={item.curated} itemKey={item.key} regionLabel={regionLabel} onCall={handleCall} />
         )}

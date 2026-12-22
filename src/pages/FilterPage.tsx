@@ -7,6 +7,7 @@ import { loadReturnSummary, type ReturnSummary } from '../lib/returnSummary';
 import { logClick } from '../lib/analytics';
 import { ddayLabel } from '../lib/deadline';
 import { isNewYearSeason } from '../data/newYear2027';
+import { EitcEntry } from '../eitc/EitcEntry';
 
 export interface SearchParams {
   birthYear: number | null;
@@ -178,6 +179,9 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
           </button>
         </div>
       )}
+
+      {/* 근로장려금 신청 기간(3월·5월) 일주일 전부터 마감까지만 보인다 */}
+      <EitcEntry from="home" />
 
       <div ref={formRef} style={s.formAnchor} />
       <div style={s.body}>

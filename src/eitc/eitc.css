@@ -1,0 +1,124 @@
+/* 근로장려금 계산기(eitc-calc 앱에서 가져옴). 다른 화면과 섞이지 않게 모두 .eitc 아래로 한정한다. */
+.eitc {
+  --blue: #3182f6;
+  --blue-weak: #e8f3ff;
+  --blue-dark: #1b64da;
+  --grey900: #191f28;
+  --grey800: #333d4b;
+  --grey700: #4e5968;
+  --grey600: #6b7684;
+  --grey500: #8b95a1;
+  --grey400: #b0b8c1;
+  --grey300: #d1d6db;
+  --grey200: #e5e8eb;
+  --grey100: #f2f4f6;
+  --grey50: #f9fafb;
+  --red: #f04452;
+  --orange: #fe9800;
+  --green: #03b26c;
+  --font: 'Toss Product Sans', 'Tossface', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #fff;
+  color: var(--grey900);
+  font-family: var(--font);
+  word-break: keep-all;
+}
+.eitc button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.eitc input { font: inherit; }
+@keyframes eitc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes eitc-fade { from { opacity: 0; } }
+@keyframes eitc-up { from { transform: translateY(40px); opacity: .6; } }
+.eitc .page { min-height: 100dvh; display: flex; flex-direction: column; background: #fff; }
+.eitc .page.grey { background: var(--grey100); }
+.eitc .content { flex: 1; padding: 20px 24px 140px; animation: eitc-rise .25s ease-out; }
+.eitc .progress { height: 3px; background: var(--grey100); margin: 0; }
+.eitc .progress > i { display: block; height: 100%; background: var(--blue); border-radius: 0 3px 3px 0; transition: width .3s ease; }
+.eitc .eyebrow { font-size: 15px; font-weight: 600; color: var(--blue); margin-bottom: 8px; }
+.eitc .q-title { font-size: 24px; line-height: 1.4; font-weight: 700; letter-spacing: -0.4px; color: var(--grey900); white-space: pre-line; }
+.eitc .q-desc { font-size: 16px; line-height: 1.55; color: var(--grey600); margin-top: 8px; white-space: pre-line; }
+.eitc .options { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+.eitc .option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 18px; border-radius: 16px; background: var(--grey50); text-align: left; border: 1.5px solid transparent; transition: background .15s, border-color .15s, transform .1s; }
+.eitc .option:active { transform: scale(0.98); background: var(--grey100); }
+.eitc .option.on { background: var(--blue-weak); border-color: var(--blue); }
+.eitc .option .emoji { width: 40px; height: 40px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+.eitc .option .txt { flex: 1; min-width: 0; }
+.eitc .option .t { font-size: 17px; font-weight: 600; color: var(--grey900); }
+.eitc .option.on .t { color: var(--blue-dark); }
+.eitc .option .d { font-size: 14px; color: var(--grey600); margin-top: 3px; line-height: 1.45; }
+.eitc .option .check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--grey300); flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; }
+.eitc .option.on .check { background: var(--blue); border-color: var(--blue); }
+.eitc .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 28px; }
+.eitc .chip { height: 56px; border-radius: 14px; background: var(--grey50); font-size: 18px; font-weight: 600; color: var(--grey800); border: 1.5px solid transparent; }
+.eitc .chip.on { background: var(--blue-weak); color: var(--blue-dark); border-color: var(--blue); }
+.eitc .field { margin-top: 32px; }
+.eitc .field label { display: block; font-size: 14px; color: var(--grey600); margin-bottom: 6px; }
+.eitc .money { display: flex; align-items: baseline; gap: 6px; border-bottom: 2px solid var(--grey200); padding: 6px 0 10px; transition: border-color .15s; }
+.eitc .money:focus-within { border-color: var(--blue); }
+.eitc .money input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 26px; font-weight: 700; color: var(--grey900); background: transparent; letter-spacing: -0.3px; }
+.eitc .money input::placeholder { color: var(--grey300); }
+.eitc .money span { font-size: 22px; font-weight: 600; color: var(--grey700); }
+.eitc .hint { font-size: 14px; color: var(--grey500); margin-top: 8px; line-height: 1.5; }
+.eitc .hint b { color: var(--blue); font-weight: 600; }
+.eitc .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.eitc .quick button { padding: 8px 11px; white-space: nowrap; border-radius: 10px; background: var(--grey100); font-size: 14px; font-weight: 600; color: var(--grey700); }
+.eitc .toggle { display: inline-flex; background: var(--grey100); border-radius: 12px; padding: 3px; margin-top: 24px; }
+.eitc .toggle button { padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--grey600); }
+.eitc .toggle button.on { background: #fff; color: var(--grey900); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.eitc .select-row { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; padding: 16px 18px; background: var(--grey50); border-radius: 14px; text-align: left; }
+.eitc .select-row .t { font-size: 16px; font-weight: 600; }
+.eitc .select-row .d { font-size: 13px; color: var(--grey500); margin-top: 2px; }
+.eitc .select-row .arrow { color: var(--grey400); font-size: 18px; }
+.eitc .cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #fff 75%, rgba(255, 255, 255, 0)); z-index: 10; }
+.eitc .page.grey .cta { background: linear-gradient(to top, var(--grey100) 75%, rgba(242, 244, 246, 0)); }
+.eitc .cta .notice { text-align: center; font-size: 13px; color: var(--grey600); margin-bottom: 8px; }
+.eitc .btn { display: block; width: 100%; height: 56px; border-radius: 16px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; transition: background .15s, transform .1s; }
+.eitc .btn:active { transform: scale(0.98); background: var(--blue-dark); }
+.eitc .btn:disabled { background: var(--grey200); color: var(--grey400); transform: none; }
+.eitc .btn.weak { background: var(--blue-weak); color: var(--blue-dark); }
+.eitc .btn.grey { background: var(--grey100); color: var(--grey700); }
+.eitc .sheet-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; animation: eitc-fade .2s; }
+.eitc .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82dvh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); z-index: 31; animation: eitc-up .25s ease-out; }
+.eitc .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--grey200); margin: 0 auto 16px; }
+.eitc .sheet h3 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.eitc .sheet p { font-size: 14px; color: var(--grey600); margin-bottom: 12px; }
+.eitc .sheet .row { display: flex; align-items: center; width: 100%; padding: 14px 4px; border-bottom: 1px solid var(--grey100); text-align: left; gap: 12px; }
+.eitc .sheet .row .t { font-size: 16px; font-weight: 600; }
+.eitc .sheet .row .d { font-size: 13px; color: var(--grey500); margin-top: 2px; }
+.eitc .sheet .row .r { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--blue); flex: none; }
+.eitc .card { background: #fff; border-radius: 20px; padding: 20px; }
+.eitc .result-top { background: #fff; padding: 28px 24px 24px; }
+.eitc .result-top .label { font-size: 16px; color: var(--grey600); font-weight: 500; }
+.eitc .result-top .amount { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-top: 6px; }
+.eitc .result-top .amount.zero { color: var(--grey500); font-size: 30px; }
+.eitc .result-top .split { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.eitc .result-top .split span { font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 10px; background: var(--grey100); color: var(--grey700); }
+.eitc .result-top .split span b { color: var(--grey900); margin-left: 4px; }
+.eitc .result-top .why { margin-top: 14px; padding: 14px 16px; background: #fff8eb; border-radius: 14px; font-size: 15px; line-height: 1.55; color: #8a5a00; }
+.eitc .result-cards { padding: 12px 16px 120px; display: flex; flex-direction: column; gap: 12px; }
+.eitc .card h4 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.eitc .card .sub { font-size: 14px; color: var(--grey600); margin-top: 4px; line-height: 1.5; }
+.eitc .rows { margin-top: 12px; }
+.eitc .rows .r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 15px; }
+.eitc .rows .r .k { color: var(--grey600); }
+.eitc .rows .r .v { font-weight: 600; text-align: right; }
+.eitc .rows .r .v.minus { color: var(--red); }
+.eitc .rows .r.total { border-top: 1px solid var(--grey100); margin-top: 6px; padding-top: 14px; font-size: 16px; }
+.eitc .rows .r.total .k { color: var(--grey900); font-weight: 700; }
+.eitc .rows .r.total .v { color: var(--blue); font-weight: 800; }
+.eitc .stage-chip { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 8px; border-radius: 8px; margin-top: 10px; }
+.eitc .stage-chip.rise { color: var(--green); background: #e5f8ef; }
+.eitc .stage-chip.flat { color: var(--blue-dark); background: var(--blue-weak); }
+.eitc .stage-chip.fall { color: #d36b00; background: #fff3e0; }
+.eitc .stage-chip.over { color: var(--grey700); background: var(--grey100); }
+.eitc .graph { margin-top: 12px; width: 100%; height: auto; display: block; overflow: visible; }
+.eitc .apply-steps { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.eitc .apply-steps div { display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: var(--grey800); }
+.eitc .apply-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--grey100); color: var(--grey700); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+.eitc .card .btn { margin-top: 16px; height: 50px; font-size: 16px; border-radius: 14px; }
+.eitc .fine { font-size: 13px; line-height: 1.6; color: var(--grey500); padding: 4px 8px; }
+.eitc .cta.two { display: flex; gap: 8px; }
+.eitc .cta.two .btn.grey { background: var(--grey200); }

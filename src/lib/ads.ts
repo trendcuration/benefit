@@ -59,6 +59,11 @@ export function shouldShowInterstitial(): boolean {
   return isSupported(loadFullScreenAd) && isSupported(showFullScreenAd);
 }
 
+/** 광고를 쓸 수 있는 환경인지. 버튼 옆 '광고가 나와요' 안내는 간격과 상관없이 이 값으로 항상 보여준다. */
+export function adsSupported(): boolean {
+  return isSupported(loadFullScreenAd) && isSupported(showFullScreenAd);
+}
+
 /** 전면광고를 보여주고 광고가 끝나면(닫힘/실패/로드 지연) resolve. 결과 화면은 resolve 이후에 띄운다. */
 export function showInterstitialAndWait(): Promise<void> {
   if (!shouldShowInterstitial()) return Promise.resolve();
