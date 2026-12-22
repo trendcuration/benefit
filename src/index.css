@@ -14,6 +14,12 @@ body {
   background-color: #F2F4F6;
 }
 
+/* 광고처럼 화면보다 넓은 요소가 하나라도 있으면 앱 전체가 넓게 그려져 오른쪽·아래 버튼이 잘린다 */
+html, body, #root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 #root {
   height: 100%;
 }

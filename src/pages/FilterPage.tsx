@@ -180,7 +180,7 @@ export function FilterPage({ initial, returning = false, onSearch, onOpenNewYear
         </div>
       )}
 
-      {/* 근로장려금 신청 기간(3월·5월) 일주일 전부터 마감까지만 보인다 */}
+      {/* 근로·자녀장려금 예상 금액 계산기 */}
       <EitcEntry from="home" />
 
       <div ref={formRef} style={s.formAnchor} />

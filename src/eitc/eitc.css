@@ -21,6 +21,7 @@
   inset: 0;
   z-index: 600;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   background: #fff;
   color: var(--grey900);

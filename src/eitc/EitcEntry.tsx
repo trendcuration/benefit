@@ -15,8 +15,8 @@ export function EitcEntry({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
+  // 신청 기간(3월·5월) 일주일 전부터 마감까지는 첫 화면 카드에 날짜를 보여준다
   const season = from === 'home' ? eitcSeason() : null;
-  if (from === 'home' && !season) return null;
   return (
     <>
       <div style={from === 'detail' ? s.detailWrap : from === 'results' ? s.resultsWrap : s.homeWrap}>
@@ -50,6 +50,6 @@ export function EitcEntry({
 
 const s: Record<string, React.CSSProperties> = {
   detailWrap: { padding: '26px 20px 0' },
-  homeWrap: { padding: '20px 16px 0' },
+  homeWrap: { padding: '24px 16px 0' },
   resultsWrap: { padding: '10px 16px 16px', backgroundColor: '#FFFFFF' },
 };
