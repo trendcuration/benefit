@@ -111,6 +111,9 @@ interface ResultPageProps {
   onBack: (nextMode?: InputMode) => void;
 }
 
+/** 공유 링크 미리보기 이미지(1200×600, 원본 rank/docs/store/og). 바꿀 때는 캐시 때문에 파일 이름도 바꾼다. */
+const OG_IMAGE_URL = 'https://trendcuration.github.io/year-end-awards-data/og/income-rank.png';
+
 export function ResultPage({ params, onBack }: ResultPageProps) {
   const { metric, value, inputLabel, mode } = params;
   const meta = METRIC_META[metric];
@@ -186,7 +189,7 @@ export function ResultPage({ params, onBack }: ResultPageProps) {
     logClick('share_click', { metric });
     import('@apps-in-toss/web-framework')
       .then(async ({ share, getTossShareLink }) => {
-        const link = await getTossShareLink('intoss://income-rank').catch(() => '');
+        const link = await getTossShareLink('intoss://income-rank', OG_IMAGE_URL).catch(() => '');
         await share({
           message:
             `나 대한민국 ${meta.label} 상위 ${formatPercentile(pAll)}래 ${tier.emoji}\n` +
