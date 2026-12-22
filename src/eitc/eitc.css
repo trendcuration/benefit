@@ -122,3 +122,16 @@
 .eitc .fine { font-size: 13px; line-height: 1.6; color: var(--grey500); padding: 4px 8px; }
 .eitc .cta.two { display: flex; gap: 8px; }
 .eitc .cta.two .btn.grey { background: var(--grey200); }
+
+/* 계산기 입구 카드: 파란 카드들 사이에서 눈에 띄게 노란 바탕 + HIT 스티커 + 버튼 */
+.eitc-entry { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 20px 14px 18px; border: 2px solid #ffb300; border-radius: 18px; background: linear-gradient(120deg, #fff3b8 0%, #ffd54a 100%); box-shadow: 0 6px 16px rgba(255, 170, 0, .28); text-align: left; font-family: inherit; word-break: keep-all; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+.eitc-entry:active { transform: scale(.98); }
+.eitc-entry-hit { position: absolute; top: -12px; left: 14px; padding: 4px 10px; border-radius: 999px; background: #e42939; color: #fff; font-size: 13px; line-height: 1.2; font-weight: 800; letter-spacing: .5px; transform: rotate(-4deg); }
+.eitc-entry-emoji { flex: none; font-size: 30px; }
+.eitc-entry-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.eitc-entry-title { font-size: 18px; line-height: 1.35; font-weight: 800; letter-spacing: -.4px; color: #191f28; white-space: pre-line; }
+.eitc-entry-sub { font-size: 15px; line-height: 1.4; color: #4e3b00; }
+.eitc-entry-sub b { white-space: nowrap; color: #c9101f; font-weight: 800; }
+.eitc-entry-btn { flex: none; padding: 11px 13px; border-radius: 12px; background: #191f28; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; animation: eitc-nudge 1.6s ease-in-out 3; }
+@keyframes eitc-nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .eitc-entry-btn { animation: none; } }
