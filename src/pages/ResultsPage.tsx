@@ -374,7 +374,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
   const shareResults = () =>
     void shareApp('results', [
       `정부·우리 동네 지원금 ${baseItems.length}개를 찾았어요.`,
-      '부모님·가족도 태어난 해와 사는 곳만 고르면 받을 수 있는 지원금을 찾아줘요 👇',
+      '나이와 사는 곳만 고르면 받을 수 있는 지원금을 찾아줘요. 한번 확인해 보세요 👇',
     ]);
 
   // 사용자가 안내에서 "광고 보고 무제한 북마크"를 선택한 경우: 리워드 광고 시청 후 무제한 해제 + 해당 항목 북마크
@@ -707,8 +707,8 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
               👨‍👩‍👧
             </span>
             <span style={s.infoCardTexts}>
-              <span style={s.pushCardTitle}>부모님·가족 지원금도 찾아드리기</span>
-              <span style={s.infoCardSub}>이 앱을 보내면 태어난 해와 사는 곳만 골라 바로 찾을 수 있어요</span>
+              <span style={s.pushCardTitle}>가족에게 이 앱 공유하기</span>
+              <span style={s.infoCardSub}>부모님도 나이와 동네만 고르면 받을 지원금을 찾을 수 있어요</span>
             </span>
             <span style={s.chevron}>›</span>
           </button>
