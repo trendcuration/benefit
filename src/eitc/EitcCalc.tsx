@@ -17,7 +17,7 @@ type View = 'funnel' | 'ad' | 'result';
  * 지금 화면 위에 덧씌우고, 시스템 뒤로가기는 결과 → 닫기, 질문 → 이전 질문 → 닫기 순서로 받는다.
  * 산식·일정을 고칠 때는 eitc-calc 저장소의 lib와 같이 고친다.
  */
-export function EitcCalc({ from, onClose }: { from: 'detail' | 'home'; onClose: () => void }) {
+export function EitcCalc({ from, onClose }: { from: 'detail' | 'home' | 'results'; onClose: () => void }) {
   const base = useMemo(() => scheduleState(), []);
   const [view, setView] = useState<View>('funnel');
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);

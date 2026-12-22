@@ -12,6 +12,7 @@ import { EmojiIcon } from '../components/EmojiIcon';
 import { markAsked, recordDetailView, shouldAskReview } from '../lib/reviewPrompt';
 import { requestTossReview } from '../lib/review';
 import { DetailPage } from './DetailPage';
+import { EitcEntry } from '../eitc/EitcEntry';
 import type { SearchParams } from './FilterPage';
 import { logClick } from '../lib/analytics';
 import { attachTossBanner } from '../lib/banner';
@@ -83,6 +84,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
   const [confirmUnlockId, setConfirmUnlockId] = useState<string | null>(null);
   // 상세 요약 화면에 띄운 지원금
   const [detailItem, setDetailItem] = useState<ListItem | null>(null);
+  const [calcOpen, setCalcOpen] = useState(false);
   const viewedCount = useRef(0);
   const {
     isBookmarked,
@@ -191,7 +193,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
 
   useEffect(() => {
     if (!pushDue || pushPopupDone.current) return;
-    if (detailItem || confirmUnlockId !== null || unlockingId !== null) return;
+    if (detailItem || calcOpen || confirmUnlockId !== null || unlockingId !== null) return;
     if (pushCard !== 'ask') {
       pushPopupDone.current = true;
       return;
@@ -203,7 +205,7 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
       setPushPopup(pushDue);
     }, 350);
     return () => clearTimeout(timer);
-  }, [pushDue, detailItem, confirmUnlockId, unlockingId, pushCard]);
+  }, [pushDue, detailItem, calcOpen, confirmUnlockId, unlockingId, pushCard]);
 
   useEffect(() => {
     const el = bannerRef.current;
@@ -504,6 +506,11 @@ export function ResultsPage({ params, onBack }: ResultsPageProps) {
             </p>
           )}
         </div>
+      )}
+
+      {/* 근로·자녀장려금 예상 금액 계산기: 상세까지 들어가지 않아도 보이게 항상 둔다 */}
+      {!loading && baseItems.some((x) => x.curated?.id === 14 || x.curated?.id === 15) && (
+        <EitcEntry from="results" onOpenChange={setCalcOpen} />
       )}
 
       {/* 12월: 올해 안에 마감하는 지원금 */}
